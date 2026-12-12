@@ -1,0 +1,8 @@
+﻿.env
+perfil_buyee/
+debug.png
+debug.html
+__pycache__/
+*.py[cod]
+.venv/
+venv/
