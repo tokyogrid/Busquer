@@ -52,10 +52,17 @@ def guardar_vistos(vistos: set) -> None:
 
 
 def obtener_lotes() -> list[dict]:
+    en_github = os.getenv("GITHUB_ACTIONS") == "true"
+
     with sync_playwright() as p:
         browser = p.chromium.launch(
-            headless=True,
-            args=["--disable-blink-features=AutomationControlled"],
+            channel="chrome" if en_github else None,
+            headless=False if en_github else True,
+            args=[
+                "--disable-blink-features=AutomationControlled",
+                "--no-sandbox",
+                "--disable-dev-shm-usage",
+            ],
         )
         context = browser.new_context(
             user_agent=USER_AGENT,
@@ -67,8 +74,17 @@ def obtener_lotes() -> list[dict]:
             "Object.defineProperty(navigator, 'webdriver', {get: () => undefined});"
         )
 
-        page.goto(URL, wait_until="domcontentloaded", timeout=45000)
-        page.wait_for_selector("li.list", timeout=30000)
+        resp = page.goto(URL, wait_until="domcontentloaded", timeout=45000)
+        status = resp.status if resp else "desconocido"
+        print(f"HTTP inicial: {status} | URL: {page.url}")
+
+        try:
+            page.wait_for_selector("li.list", timeout=35000)
+        except Exception:
+            print(f"Título: {page.title()}")
+            print("Inicio HTML:", page.content()[:600])
+            browser.close()
+            raise RuntimeError("No cargaron los lotes (posible bloqueo de AWS WAF).")
 
         contenido_html = page.content()
         browser.close()
