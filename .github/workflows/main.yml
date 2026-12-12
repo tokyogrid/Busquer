@@ -3,7 +3,7 @@ name: Monitor Buyee
 on:
   schedule:
     # Cada 10 minutos (cámbialo a "*/30 * * * *" si el repo es privado)
-    - cron: "*/3 * * * *"
+    - cron: "*/4 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -26,13 +26,12 @@ jobs:
       - name: Instalar dependencias
         run: |
           pip install -r requirements.txt
-          playwright install chromium --with-deps
 
       - name: Ejecutar scraper
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python scraper.py
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1280x800x24" python scraper.py
 
       - name: Guardar cambios en vistos.json
         run: |
